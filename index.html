@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>monerbhab.com: talk to one random person</title>
+<meta name="description" content="Text only. No signup. Type in Bangla or English.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf8f5;--surface:#fff;--ink:#1d1b19;--muted:#6f6a63;--line:#e6e1da;--accent:#d62839;--accent-ink:#fff;--me:#d62839;--me-ink:#fff;--them:#efeae3;--them-ink:#1d1b19}
+@media (prefers-color-scheme:dark){:root{--bg:#161513;--surface:#201e1c;--ink:#f1ede7;--muted:#a09a91;--line:#35322e;--accent:#ff5c6c;--accent-ink:#2a0a0d;--me:#c4303f;--them:#2c2926;--them-ink:#f1ede7}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Inter","Hind Siliguri",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.app{max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:0 16px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.logo{font-weight:700}.logo span{color:var(--accent)}
+.lang{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:14px}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.hero{margin:auto 0;padding:24px 0}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 24px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;font-size:14px;color:var(--muted)}
+.check input{margin-top:4px;accent-color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:8px 14px;font-size:14px}
+.fine{font-size:13px;color:var(--muted);margin-top:24px}
+#chat{display:none;flex:1;flex-direction:column;min-height:0}
+.status{padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px;color:var(--muted);margin-bottom:8px}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.m{max-width:80%;padding:8px 12px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:var(--me);color:var(--me-ink);border-bottom-right-radius:4px}
+.m.them{align-self:flex-start;background:var(--them);color:var(--them-ink);border-bottom-left-radius:4px}
+.sys{align-self:center;font-size:13px;color:var(--muted);padding:6px 0;text-align:center}
+.typing{height:20px;font-size:13px;color:var(--muted)}
+.bar{display:flex;gap:8px;padding:8px 0}
+.bar input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit}
+.bar input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.actions{display:flex;gap:8px;padding-bottom:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><span class="logo">monerbhab<span>.com</span></span><button class="lang" id="lang">বাংলা</button></header>
+  <main>
+    <section class="hero" id="home">
+      <h1 id="t-h1"></h1><p class="sub" id="t-sub"></p>
+      <label class="check"><input type="checkbox" id="age"><span id="t-age"></span></label>
+      <button class="btn" id="start" disabled></button>
+      <p class="fine" id="t-fine"></p>
+    </section>
+    <section id="chat">
+      <div class="status" id="status"></div>
+      <div id="log" aria-live="polite"></div>
+      <div class="typing" id="typing"></div>
+      <form class="bar" onsubmit="return false">
+        <input id="inp" maxlength="500" autocomplete="off" disabled>
+        <button class="btn" id="send" type="button" disabled></button>
+      </form>
+      <div class="actions"><button class="btn ghost sm" id="next"></button><button class="btn ghost sm" id="end"></button></div>
+    </section>
+  </main>
+</div>
+<script>
+const T={
+en:{h1:"Talk to one random stranger.",sub:"Text only. No signup. Type in Bangla or English.",age:"I am 18 or older, and I will be kind. I won’t share personal details.",start:"Start chatting",fine:"Be careful with strangers: never share your phone number, address or passwords.",wait:"Looking for someone…",conn:"You are chatting with a stranger. Say hi!",left:"Stranger has left the chat.",send:"Send",next:"Next",end:"End",ph:"Type a message…",typing:"Stranger is typing…",err:"Connection problem. Retrying…"},
+bn:{h1:"একজন অচেনা মানুষের সাথে কথা বলুন।",sub:"শুধু টেক্সট। সাইনআপ লাগবে না। বাংলা বা ইংরেজিতে লিখুন।",age:"আমার বয়স ১৮ বা তার বেশি, আমি ভদ্র আচরণ করব এবং ব্যক্তিগত তথ্য দেব না।",start:"চ্যাট শুরু করুন",fine:"অচেনা কারো সাথে সতর্ক থাকুন: ফোন নম্বর, ঠিকানা বা পাসওয়ার্ড কখনো দেবেন না।",wait:"কাউকে খোঁজা হচ্ছে…",conn:"আপনি একজন অচেনা মানুষের সাথে কথা বলছেন। হাই বলুন!",left:"অপরজন চ্যাট ছেড়ে গেছেন।",send:"পাঠান",next:"পরের জন",end:"শেষ",ph:"মেসেজ লিখুন…",typing:"অপরজন লিখছেন…",err:"সংযোগে সমস্যা। আবার চেষ্টা হচ্ছে…"}
+};
+let L="en";const $=id=>document.getElementById(id);
+const id=crypto.randomUUID();
+const S={mode:"home",next:0,poll:null,lastTyping:0,tto:null};
+function tr(){const t=T[L];document.documentElement.lang=L;
+ $("t-h1").textContent=t.h1;$("t-sub").textContent=t.sub;$("t-age").textContent=t.age;$("start").textContent=t.start;$("t-fine").textContent=t.fine;
+ $("send").textContent=t.send;$("next").textContent=t.next;$("end").textContent=t.end;$("inp").placeholder=t.ph;$("lang").textContent=L==="en"?"বাংলা":"English"}
+$("lang").onclick=()=>{L=L==="en"?"bn":"en";tr()};
+$("age").onchange=e=>$("start").disabled=!e.target.checked;
+const api=(p,body)=>fetch("/api/"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,...body})}).then(r=>r.json());
+function status(k){$("status").textContent=T[L][k]}
+function sys(k){const d=document.createElement("div");d.className="sys";d.textContent=T[L][k];$("log").appendChild(d);sc()}
+function bubble(x,w){const d=document.createElement("div");d.className="m "+w;d.textContent=x;$("log").appendChild(d);sc()}
+function sc(){const l=$("log");l.scrollTop=l.scrollHeight}
+function typing(on){$("typing").textContent=on?T[L].typing:""}
+function input(on){$("inp").disabled=!on;$("send").disabled=!on;if(on)$("inp").focus()}
+function stop(){clearInterval(S.poll);S.poll=null}
+async function search(){
+ stop();await api("leave",{}).catch(()=>{});
+ $("log").textContent="";typing(false);input(false);S.next=0;S.mode="wait";status("wait");
+ try{const r=await api("join",{});if(r.status==="matched")matched()}catch(e){status("err")}
+ S.poll=setInterval(tick,1500);
+}
+function matched(){if(S.mode!=="wait")return;S.mode="chat";S.next=0;status("conn");sys("conn");input(true)}
+async function tick(){
+ try{
+  const r=await fetch("/api/poll?id="+id+"&after="+S.next).then(x=>x.json());
+  if(r.status==="matched"){
+   if(S.mode==="wait")matched();
+   if(S.mode!=="chat")return;
+   S.next=r.next;r.msgs.forEach(m=>bubble(m,"them"));
+   typing(r.typing&&!r.msgs.length);
+   if(r.left){S.mode="gone";status("left");sys("left");input(false);typing(false);stop();api("leave",{})}
+  }
+ }catch(e){status("err")}
+}
+function send(){
+ const v=$("inp").value.trim();if(!v||S.mode!=="chat")return;$("inp").value="";bubble(v,"me");
+ api("send",{text:v}).catch(()=>{});
+}
+$("start").onclick=()=>{$("home").style.display="none";$("chat").style.display="flex";search()};
+$("send").onclick=send;
+$("inp").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send()}});
+$("inp").addEventListener("input",()=>{const n=Date.now();if(S.mode==="chat"&&n-S.lastTyping>1500){S.lastTyping=n;api("send",{typing:true}).catch(()=>{})}});
+$("next").onclick=search;
+$("end").onclick=()=>{stop();S.mode="home";api("leave",{}).catch(()=>{});$("chat").style.display="none";$("home").style.display="block"};
+addEventListener("pagehide",()=>{if(S.mode!=="home")navigator.sendBeacon("/api/leave",new Blob([JSON.stringify({id})],{type:"application/json"}))});
+tr();
+</script>
+</body>
+</html>
